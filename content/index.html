@@ -21,7 +21,7 @@
     <!-- Only this file's own code runs here: each inline <script> and <style>
          is allowed by its sha256, and no string becomes markup (Trusted Types).
          Edit one, and the unit suite prints this tag's new policy. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IpWjq/CNuxLmxwsD5hiu6+6lFWLUNvg4vf8em+wm5u4=' 'sha256-RC7AJHeBSXAQl99/T2HUTZ/G6GAwE7ULf5x/MHYQ9Ig='; style-src 'sha256-U9DT7HB7vcHkT75AZkX9smZulavzCRkkJWAwJw0dspI='; img-src 'self' https://media1.giphy.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IpWjq/CNuxLmxwsD5hiu6+6lFWLUNvg4vf8em+wm5u4=' 'sha256-Akt4lKvZk2k6t75tdDsbKNdbUtZyr1Qkt8PvJPqa68c='; style-src 'sha256-U9DT7HB7vcHkT75AZkX9smZulavzCRkkJWAwJw0dspI='; img-src 'self' https://media1.giphy.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
     <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#0a0e0b">
@@ -762,7 +762,15 @@
     });
     kbd.addEventListener('keydown', (e) => {
         if (booting) { skipBoot = true; return; }
+        if (e.isComposing || e.keyCode === 229) return;
         const k = e.key;
+        if ((k === 'Home' || k === 'End') && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            const pos = k === 'Home' ? 0 : kbd.value.length;
+            kbd.setSelectionRange(pos, pos);
+            render(); scroll();
+            return;
+        }
         if (k === 'Enter')          { e.preventDefault(); exec(kbd.value); }
         else if (k === 'ArrowUp')   { e.preventDefault(); const v = hist.prev(kbd.value); if (v !== null) setLine(v); }
         else if (k === 'ArrowDown') { e.preventDefault(); const v = hist.next(); if (v !== null) setLine(v); }
@@ -798,7 +806,7 @@
     const focus = () => kbd.focus({ preventScroll: true });
     document.addEventListener('keydown', (e) => {
         if (booting) { skipBoot = true; return; }
-        if (e.target === kbd || e.key === 'Tab') return;
+        if (!kbd.isConnected || e.isComposing || e.target === kbd || e.key === 'Tab') return;
         const own = e.target.closest('a, .cmd');
         if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1 && !(own && e.key === ' ')) {
             focus();
@@ -811,9 +819,9 @@
     });
     document.addEventListener('pointerup', (e) => {
         if (booting) { skipBoot = true; return; }
-        if (selecting()) return;                      // a drag that selected text
+        if (!kbd.isConnected || selecting()) return;                      // a drag that selected text
         if (e.target.closest('a')) {                  // the link opens; the prompt gets the keys back
-            if (e.pointerType === 'mouse' && e.button < 2) setTimeout(focus);
+            if (e.pointerType === 'mouse' && e.button < 2) focus();
             return;
         }
         if (e.button > 0) return;                     // a context menu is the browser's
@@ -847,7 +855,7 @@
     });
     out.addEventListener('keydown', (e) => {
         const c = e.target.closest('.cmd');
-        if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); exec(c.dataset.cmd); focus(); }
+        if (kbd.isConnected && c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); exec(c.dataset.cmd); focus(); }
     });
 
     /* ---------- boot ----------------------------------------------------- */
