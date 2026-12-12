@@ -190,6 +190,14 @@ section('desktop (1440×900)', DESKTOP, async (context) => {
     check('…and it is the only name the page adds: the rest stays in the engine, and window.scroll is still the browser\'s',
         JSON.stringify(api.added) === '["csh"]' && api.kept, JSON.stringify(api.added));
 
+    await page.keyboard.type('whoami');
+    const beforeComposition = await term();
+    await page.locator('#kbd').dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+    check('confirming an IME candidate does not submit the command',
+        (await term()) === beforeComposition && (await page.locator('#kbd').inputValue()) === 'whoami');
+    await page.keyboard.press('Control+u');
+
+    await run('help');
     /* the way out of any shell */
     await page.keyboard.type('about');
     await page.keyboard.press('Control+d');
@@ -201,6 +209,10 @@ section('desktop (1440×900)', DESKTOP, async (context) => {
     t = await term();
     check('^D on an empty line logs out, and the prompt is gone',
         /logout\nConnection to mureev\.com closed\.\s*$/.test(t) && (await page.locator('#row').count()) === 0 && (await page.locator('#kbd').count()) === 0);
+    const oldCommand = page.locator('#out .cmd').first();
+    await oldCommand.click();
+    await oldCommand.press('Enter');
+    check('a closed session ignores old command shortcuts', (await term()) === t);
 });
 
 /* ---------- keyboard & screen readers ---------- */
