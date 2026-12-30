@@ -2,3 +2,4 @@
 node_modules/
 # CVs: production mounts them; never commit them.
 content/assets/CV/*.pdf
+.checks/

@@ -28,8 +28,8 @@ build.
    bundler, no separate .js/.css to assemble. Inline everything.
 2. **Zero runtime dependencies.** No CDN scripts, no frameworks, no webfonts.
    The suite fails on any `<script src=...>`. Dev dependencies live in
-   `package.json` and exist only to test the claim (Playwright, currently the
-   only one — keep it the only one).
+   `package.json` for local and CI checks only. Keep the shipped HTML independent
+   of Node, the test runners and all other packages.
 3. **Size budget: ≤ 48 KB raw, ≤ 16 KB gzipped** for index.html, enforced by
    tests. Features pay rent in bytes. If a change is worth blowing the
    budget, that is an owner decision, made by raising the budget in the test
@@ -83,7 +83,7 @@ test/
   workflows/ci.yml          suites, then the image: built once, tested, published from master
   workflows/production.yml  daily: the e2e suite against the live site
   actions/chromium/         Playwright's Chromium, in three short tries
-  dependabot.yml            weekly grouped bumps: actions, nginx, Playwright
+  dependabot.yml            weekly grouped bumps: actions, nginx, development tools
 tools/
   make_og.py                regenerates assets/og.png (Pillow)
   make_favicon.py           regenerates favicon.ico and apple-touch-icon.png from
@@ -113,7 +113,7 @@ titled THE ONE CLEVER TRICK in the source. It is load-bearing.
   is the page's only global: the engine is a module script, and the e2e
   suite fails on any other name.
 - `npm ci`, then `npx playwright install chromium` once, then `npm test` —
-  unit suite first (fast, no browser), e2e second (real Chromium).
+  lint, format, unit, coverage and browser checks, including axe.
 - Error pages are deliberately self-contained duplicates of the aesthetic,
   not includes — they must render when everything else is on fire.
 - The CVs are the owner's documents: they live on the server, production

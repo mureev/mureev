@@ -89,9 +89,9 @@ repo: production mounts them.
 ### Test it
 
 ```sh
-npm ci                             # Playwright, the only devDependency
+npm ci                             # install the locked development tools
 npx playwright install chromium    # once: the browser the e2e suite drives
-npm test                           # unit (headless core, zero-dep runner) + e2e (real Chromium)
+npm test                           # lint, format, unit, coverage and Chromium with axe
 E2E_URL=http://127.0.0.1:8080/ npm run test:e2e   # e2e against the running image: headers, caching, errors
 E2E_URL=https://mureev.com/ npm run test:e2e      # the live site, as the daily check runs it
 ```

@@ -257,10 +257,10 @@ section('keyboard & screen readers', DESKTOP, async (context) => {
     await page.keyboard.type('about');                     // half-typed, not executed
     const echoes = await tally('~$');
     await page.locator('#out a', { hasText: 'Renmoney' }).first().focus();
-    const popup = page.waitForEvent('popup', { timeout: 5000 }).catch(() => null);
+    const popup = page.waitForEvent('popup', { timeout: 5000 });
     await press('Enter');
     const opened = await popup;
-    if (opened) await opened.waitForLoadState().catch(() => {});
+    await opened.waitForLoadState();
     await press(' ');
     check('Enter on a focused link follows it — the prompt is neither typed into nor run',
         opened && opened.url().startsWith(renmoney) && (await prompt()) === 'about' && (await tally('~$')) === echoes,
@@ -347,7 +347,7 @@ section('mouse & selection', DESKTOP, async (context) => {
     const { focused, tally, prompt, press } = probes(page);
 
     await page.keyboard.type('whoami'); await press('Enter');
-    const popup = page.waitForEvent('popup', { timeout: 5000 }).catch(() => null);
+    const popup = page.waitForEvent('popup', { timeout: 5000 });
     await page.locator('#out a', { hasText: 'Renmoney' }).first().click();
     const opened = await popup;
     if (opened) await opened.close();
@@ -566,7 +566,7 @@ section('the keyboard (simulated)', PHONE, async (context) => {
         return { top: Math.round(r.top), bottom: Math.round(r.bottom), seen: vv.offsetTop + vv.height, y: scrollY };
     });
     const sitsAbove = (p) => p.bottom <= p.seen && p.bottom >= p.seen - 60;
-    await page.evaluate(() => __keyboard(320));
+    await page.evaluate(() => window.__keyboard(320));
     const up = await where();
     check('the keyboard comes up: the prompt sits right above it', sitsAbove(up), JSON.stringify(up));
     /* iOS then scrolls on its own after every key, to keep the caret in view
@@ -578,11 +578,11 @@ section('the keyboard (simulated)', PHONE, async (context) => {
     const typed = await where();
     check('typing moves nothing: a prompt in sight stays where the phone put it', typed.y === up.y + 24 && typed.bottom <= typed.seen,
         JSON.stringify({ before: up.y + 24, after: typed.y }));
-    await page.evaluate(() => __keyboard(320, 140));
+    await page.evaluate(() => window.__keyboard(320, 140));
     const panned = await where();
     check('…and so it does when iOS pans the visible part of the page', panned.y === typed.y && panned.bottom <= panned.seen && panned.top >= 140,
         JSON.stringify(panned));
-    await page.evaluate(() => __keyboard(320));
+    await page.evaluate(() => window.__keyboard(320));
     await page.evaluate(() => window.scrollTo(0, 0));        // scrolled up to read, then a key
     await page.keyboard.type('d');
     await page.waitForTimeout(100);

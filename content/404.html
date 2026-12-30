@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-Mq4pM5x2+h8FDjdG9fCTdq/bLKge/IZK4OiWCmnvvm4='; img-src 'self'; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-PRNC08wcHmZ50kRpbMI3A3oCrB1kMAjjddqp9TWQzpI='; img-src 'self'; base-uri 'none'; form-action 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark">
     <meta name="robots" content="noindex">
@@ -26,7 +26,8 @@
         a { color: var(--fg-hi); text-decoration: underline; text-underline-offset: 3px; }
         a:hover { background: var(--fg); color: var(--bg); text-shadow: none; }
         pre { margin: 0 0 1.5em; font: inherit; line-height: 1.2; color: var(--fg-hi); font-size: clamp(8px, 2.9vw, 16px); }
-        p { margin: 0; min-height: 1.5em; white-space: pre-wrap; }
+        h1 { font: inherit; }
+        h1, p { margin: 0; min-height: 1.5em; white-space: pre-wrap; }
         .ps1 { color: var(--fg-dim); } .dim { color: var(--fg-dim); } .hi { color: var(--fg-hi); }
         .cursor {
             display: inline-block; width: .62em; height: 1.15em;
@@ -47,6 +48,7 @@
 </head>
 <body>
     <div id="fx" aria-hidden="true"></div>
+    <main>
     <pre aria-hidden="true">
  ██████╗███╗   ███╗
 ██╔════╝████╗ ████║
@@ -55,11 +57,12 @@
 ╚██████╗██║ ╚═╝ ██║
  ╚═════╝╚═╝     ╚═╝</pre>
     <p><span class="ps1">constantine@mureev.com:~$ </span>cat requested-page</p>
-    <p><span class="hi">csh: 404:</span> no such file or directory</p>
+    <h1><span class="hi">csh: 404:</span> no such file or directory</h1>
     <p>&nbsp;</p>
     <p class="dim">The page you're after isn't here — maybe it never was.</p>
     <p>&nbsp;</p>
     <p><span class="ps1">constantine@mureev.com:~$ </span>cd ~&nbsp;&nbsp;<span class="dim"># </span><a href="https://mureev.com/">mureev.com</a></p>
     <p><span class="ps1">constantine@mureev.com:~$ </span><span class="cursor"></span></p>
+    </main>
 </body>
 </html>
