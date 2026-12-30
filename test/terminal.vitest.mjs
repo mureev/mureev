@@ -11,6 +11,7 @@ beforeAll(async () => {
     expect(readFileSync('.checks/' + name + '.js', 'utf8')).toBe(scripts[i].textContent);
   }
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   localStorage.setItem('mureev:theme', 'amber');
   await import('../.checks/theme.js');
   await import('../.checks/terminal.js');
@@ -18,6 +19,8 @@ beforeAll(async () => {
 
 test('@F1 the first screen exposes the original greeting and both CVs', () => {
   const log = within(screen.getByRole('log'));
+  expect(document.querySelector('#out pre.logo').textContent).toBe(window.csh.LOGO);
+  expect(log.getByRole('link', { name: 'GitHub' }).href).toBe('https://github.com/mureev');
   expect(log.getByRole('heading').textContent).toBe("G'day, I'm Constantine Mureev.");
   expect(log.getAllByRole('link', { name: /CV/ }).map((a) => a.href)).toEqual([
     window.csh.LINKS.cvEn,

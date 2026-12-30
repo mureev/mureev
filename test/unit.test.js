@@ -189,11 +189,11 @@ test('help covers every registered command, each clickable', () => {
 test("about keeps the owner's line intact", () => {
   ok(allText(csh.dispatch('about', CTX())).includes('building teams, fintech, and great coffee'));
 });
-test('contacts carries all three channels as links', () => {
+test('contacts carries all four channels as links', () => {
   const parts = csh.dispatch('contacts', CTX())[0].ln.filter((p) => p.a);
   eq(
     parts.map((p) => p.a),
-    [csh.LINKS.email, csh.LINKS.linkedin, csh.LINKS.telegram],
+    [csh.LINKS.email, csh.LINKS.linkedin, csh.LINKS.telegram, csh.LINKS.github],
   );
 });
 test('cv links both PDFs', () => {
@@ -204,6 +204,7 @@ test('cv links both PDFs', () => {
   eq(hrefs, [csh.LINKS.cvEn, csh.LINKS.cvRu]);
 });
 test('social is the one-liner with @mureev', () => {
+  ok(csh.dispatch('social', CTX())[0].ln.some((p) => p.a === csh.LINKS.github));
   ok(allText(csh.dispatch('social', CTX())).includes('Telegram: @mureev'));
 });
 test('whoami answers in id(1) format', () => {
@@ -507,7 +508,7 @@ test('JSON-LD parses and says what the terminal says', () => {
   eq(ld.email, csh.LINKS.email);
   eq(ld.jobTitle, role, 'jobTitle ≠ the spec sheet Role');
   eq(ld.worksFor.url, csh.LINKS.renmoney);
-  for (const k of ['linkedin', 'telegram']) ok(ld.sameAs.includes(csh.LINKS[k]), k + ' missing from sameAs');
+  for (const k of ['linkedin', 'telegram', 'github']) ok(ld.sameAs.includes(csh.LINKS[k]), k + ' missing from sameAs');
 });
 
 /* ---------- legibility ---------------------------------------------------------
@@ -652,7 +653,7 @@ test('contact facts agree: LINKS = no-JS fallback = llms.txt = index.txt (what c
   const llms = fs.readFileSync(path.join(CONTENT, 'llms.txt'), 'utf8');
   const text = fs.readFileSync(path.join(CONTENT, 'index.txt'), 'utf8');
   const fallback = html.slice(html.indexOf('<main id="fallback">'), html.indexOf('</main>'));
-  for (const k of ['email', 'linkedin', 'telegram', 'cvEn', 'cvRu']) {
+  for (const k of ['email', 'linkedin', 'telegram', 'github', 'cvEn', 'cvRu']) {
     ok(fallback.includes(csh.LINKS[k]), k + ' missing from #fallback');
     ok(llms.includes(csh.LINKS[k].replace(/^mailto:/, '')), k + ' missing from llms.txt');
     ok(text.includes(csh.LINKS[k].replace(/^mailto:/, '')), k + ' missing from index.txt');

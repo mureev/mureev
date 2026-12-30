@@ -2,7 +2,7 @@
 
 ## F1 · Get in touch or read a CV
 
-Open [mureev.com](https://mureev.com/). Choose Email, LinkedIn or Telegram.
+Open [mureev.com](https://mureev.com/). Choose Email, LinkedIn, Telegram or GitHub.
 The two CV links open the English or Russian PDF. These links also work with
 JavaScript disabled. A command-line client such as curl receives a plain-text session.
 

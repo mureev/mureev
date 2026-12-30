@@ -342,7 +342,9 @@ section('keyboard & screen readers', DESKTOP, async (context) => {
   const cursorLook = () =>
     page.evaluate(() => {
       const s = getComputedStyle(document.getElementById('cursor'));
-      return s.animationName === 'none' && s.boxShadow.includes('inset') ? 'hollow' : s.animationName;
+      return s.animationName === 'call' && s.boxShadow.includes('inset') && s.backgroundColor === 'rgba(0, 0, 0, 0)'
+        ? 'hollow'
+        : s.animationName;
     });
   const solid = await cursorLook();
   await press('Shift+Tab');
@@ -358,6 +360,7 @@ section('keyboard & screen readers', DESKTOP, async (context) => {
     'link:Email',
     'link:LinkedIn',
     'link:Telegram',
+    'link:GitHub',
     'link:CV · EN (PDF)',
     'link:CV · RU (PDF)',
     'cmd:help',
@@ -896,17 +899,21 @@ section(
   async (context) => {
     const page = watch(await context.newPage());
     await page.goto(SITE);
+    check(
+      'the cursor fits on the first screen',
+      await page.locator('#cursor').evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight && scrollY === 0),
+    );
     const targets = await page.evaluate(() => {
-      const { email, linkedin, telegram, cvEn, cvRu } = csh.LINKS;
+      const { email, linkedin, telegram, github, cvEn, cvRu } = csh.LINKS;
       document.addEventListener('click', (event) => {
         event.preventDefault();
         document.body.dataset.followed = event.target.closest('a')?.href;
       });
-      return [email, linkedin, telegram, cvEn, cvRu];
+      return [email, linkedin, telegram, github, cvEn, cvRu];
     });
     const links = page.locator('#out .reach a');
     check(
-      'five direct links fit without horizontal scrolling',
+      'six direct links fit without horizontal scrolling',
       (await links.count()) === targets.length && (await page.evaluate(() => document.body.scrollWidth <= innerWidth)),
     );
     for (const [i, href] of targets.entries()) {
@@ -937,7 +944,7 @@ if (!SERVED)
     check(
       'a missing module leaves the name and all links visible',
       (await page.locator('#fallback h1').isVisible()) &&
-        (await page.locator('#fallback a:visible').count()) === 6 &&
+        (await page.locator('#fallback a:visible').count()) === 7 &&
         !(await page.locator('#term').isVisible()),
     );
   });
@@ -958,7 +965,7 @@ if (!SERVED)
     await page.keyboard.press('Space');
     check(
       'static links and browser keys survive render failure',
-      (await page.locator('#fallback a:visible').count()) === 6 && (await page.locator('#kbd').inputValue()) === '',
+      (await page.locator('#fallback a:visible').count()) === 7 && (await page.locator('#kbd').inputValue()) === '',
     );
   });
 
