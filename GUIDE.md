@@ -80,6 +80,7 @@ The two PDF files are supplied at deployment. Keep them out of source control an
 For a lasting rollback, revert the faulty change through a reviewed pull request.
 Rerunning an old publish job will not move the head tag back. The site has no database
 migration. Preserve the CV mount and verify the saved theme still falls back to green.
+See the [proposed service objectives](docs/slo.md). The certificate check fails below 21 days.
 The available signals are workflow results, HTTP responses, container health and nginx logs.
 Escalate persistent failures to the repository owner. Report security issues through
 [security.txt](content/.well-known/security.txt).

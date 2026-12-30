@@ -1063,23 +1063,11 @@ if (LIVE)
     );
     const domain = new URL(SITE).hostname;
     const hosts = domain === 'mureev.com' ? ['mureev.com', 'www.mureev.com', 'mureev.ru', 'www.mureev.ru'] : [domain];
-    const daysLeft = (host) =>
-      new Promise((resolve) => {
-        const s = tls.connect({ host, port: 443, servername: host, timeout: 10000 }, () => {
-          resolve(s.authorized ? Math.floor((Date.parse(s.getPeerCertificate().valid_to) - Date.now()) / 864e5) : -1);
-          s.end();
-        });
-        s.on('error', () => resolve(-1));
-        s.on('timeout', () => {
-          s.destroy();
-          resolve(-1);
-        });
-      });
-    const days = await Promise.all(hosts.map(daysLeft));
+    const remaining = await Promise.all(hosts.map((host) => certificateDays(host)));
     check(
-      'every hostname: a valid certificate, two weeks from expiry or more',
-      days.every((d) => d >= 14),
-      hosts.map((h, i) => `${h}: ${days[i]}d`).join(', '),
+      'every hostname has a valid certificate for at least 21 days',
+      validCertificates(remaining),
+      hosts.map((h, i) => h + ': ' + remaining[i] + ' days').join(', '),
     );
     const expires = /^Expires: *(.+)$/m.exec(await (await http.get('/.well-known/security.txt')).text());
     const left = expires ? Math.floor((Date.parse(expires[1]) - Date.now()) / 864e5) : NaN;
@@ -1099,6 +1087,63 @@ if (LIVE)
     );
     await http.dispose();
   });
+
+function validCertificates(days) {
+  return days.length > 0 && days.every((value) => Number.isFinite(value) && value >= 21);
+}
+
+function certificateDays(host, connect = tls.connect, now = Date.now) {
+  return new Promise((resolve) => {
+    const socket = connect({ host, port: 443, servername: host, timeout: 10000 });
+    socket.once('secureConnect', () => {
+      const expiration = Date.parse(socket.getPeerCertificate().valid_to);
+      resolve(socket.authorized ? Math.floor((expiration - now()) / 86400000) : -1);
+      socket.end();
+    });
+    socket.once('error', (error) => {
+      socket.destroy();
+      console.warn(host, error.message);
+      resolve(-1);
+    });
+    socket.once('timeout', () => {
+      socket.destroy();
+      resolve(-1);
+    });
+  });
+}
+
+section('certificate policy', null, async () => {
+  const { EventEmitter } = require('node:events');
+  const now = Date.UTC(2026, 0, 1);
+  const boundary = now + 21 * 86400000;
+  async function simulate(event, expires = boundary, authorized = true) {
+    const socket = new EventEmitter();
+    socket.authorized = authorized;
+    socket.getPeerCertificate = () => ({ valid_to: new Date(expires).toUTCString() });
+    socket.end = socket.destroy = () => {
+      socket.closed = true;
+    };
+    const result = certificateDays(
+      'example.invalid',
+      () => socket,
+      () => now,
+    );
+    socket.emit(event, new Error('simulated TLS failure'));
+    if (!socket.closed) throw new Error('test socket left open');
+    return result;
+  }
+  const good = await simulate('secureConnect');
+  const short = await simulate('secureConnect', boundary - 1000);
+  check(
+    'exactly 21 days passes and one second less fails',
+    validCertificates([good]) && !validCertificates([good, good, short, good]),
+  );
+  check('a missing certificate set fails', !validCertificates([]));
+  check('a TLS connection error fails', !validCertificates([await simulate('error')]));
+  check('a timeout fails', !validCertificates([await simulate('timeout')]));
+  check('an invalid expiration fails', !validCertificates([await simulate('secureConnect', NaN)]));
+  check('an unauthorized certificate fails', !validCertificates([await simulate('secureConnect', boundary, false)]));
+});
 
 /* ---------- the whole session ---------- */
 section('the whole session', null, async () => {
