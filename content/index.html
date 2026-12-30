@@ -23,7 +23,7 @@
          Edit one, and the unit suite prints this tag's new policy. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-x2n7E5EngsYUZRkrCxLc21sKpcx+XkbNMqyxmn6EkvE=' 'sha256-qLxxC4GxYdFNg92Er+3p/FjM5Rgnl1QoVn/wgcRee6U='; style-src 'sha256-oQ2qyP8Ooms7BLOKYxgS8Dnzytb/JOgiffF/hsHtM8I='; img-src 'self' https://media1.giphy.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'"
+      content="default-src 'none'; script-src 'sha256-x2n7E5EngsYUZRkrCxLc21sKpcx+XkbNMqyxmn6EkvE=' 'sha256-pgH7yZlhaixSnSYnmdQkiMv3Z7yNfNtcuhGehd5i6sk='; style-src 'sha256-D43F2Dm4N0rvRgBqNYz3+5/QUXgS3kCp4sEFX6cFwM4='; img-src 'self' https://media1.giphy.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="dark" />
@@ -50,13 +50,10 @@
       content="Engineering leader shaping fintech at Renmoney. The site is a terminal — hand-rolled, zero dependencies. Type help."
     />
     <meta property="og:url" content="https://mureev.com/" />
-    <meta property="og:image" content="https://mureev.com/assets/og.png" />
+    <meta property="og:image" content="https://mureev.com/assets/og.png?v=3" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="A green phosphor terminal: constantine@mureev.com:~$ whoami — Constantine Mureev"
-    />
+    <meta property="og:image:alt" content="Chrome CM over a wave of symbols. Constantine Mureev, Engineering Leader." />
     <meta name="twitter:card" content="summary_large_image" />
 
     <!-- Who this is, for machines that ask politely -->
@@ -86,13 +83,7 @@
     </script>
 
     <style>
-      /* ---------------------------------------------------------------
-           Default theme is green; amber/mono/crt/dracula via the
-           `theme` command (persisted in localStorage when allowed).
-           Themes are pure CSS: one data-theme attribute on <html>, zero
-           JS involvement beyond setting it. Every --fg* clears WCAG AA
-           (4.5:1) on its --bg; the unit suite measures it.
-           --------------------------------------------------------------- */
+      /* The theme command sets data-theme. Unit tests check contrast. */
       :root {
         --bg: #081514;
         --fg: #d2e5df;
@@ -161,13 +152,13 @@
         text-underline-offset: 3px;
       }
       a:hover,
-      .cmd:hover {
+      button:hover {
         background: var(--fg);
         color: var(--bg);
         text-shadow: none;
       }
       a:focus-visible,
-      .cmd:focus-visible {
+      button:focus-visible {
         outline: 2px solid var(--fg-hi);
         outline-offset: 2px;
       }
@@ -184,7 +175,7 @@
       .ps1 {
         color: var(--fg-dim);
       }
-      .cmd {
+      button {
         padding: 0;
         border: 0;
         background: none;
@@ -196,7 +187,6 @@
         cursor: pointer;
       }
 
-      /* ---- the screen ---- */
       #term {
         display: none;
       }
@@ -272,12 +262,81 @@
         }
       }
       /* The textarea is invisible, so this block is its focus indicator:
-           hollow and still while focus is elsewhere, as in a terminal emulator. */
+           hollow while focus is elsewhere, as in a terminal emulator. */
       #term:not(:has(#kbd:focus)) #cursor {
         background: transparent;
         color: inherit;
         box-shadow: inset 0 0 0 1px var(--fg);
         animation: none;
+      }
+
+      #out {
+        position: relative;
+      }
+      #motion {
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 40px;
+        height: 40px;
+        text-decoration: none;
+      }
+      .logo canvas {
+        display: block;
+        width: 100%;
+        max-width: 600px;
+      }
+      .launch .cmd {
+        border: 1px solid currentColor;
+        border-radius: 4px;
+        padding: 0 0.55em;
+        font-weight: 600;
+        line-height: 1.9;
+        text-decoration: none;
+        background: color-mix(in srgb, var(--fg-hi) 14%, var(--bg));
+        box-shadow: 0 2px var(--fg-hi);
+      }
+      .launch .cmd:hover,
+      .launch .cmd:active {
+        background: var(--fg-hi);
+        color: var(--bg);
+      }
+      @media (max-width: 375px) {
+        .reach {
+          column-gap: 0.72em;
+        }
+      }
+      @media (max-height: 600px) {
+        .logo canvas {
+          max-width: 216px;
+          margin: auto;
+        }
+        .invite {
+          margin-top: 0.4em;
+        }
+        .reach a {
+          line-height: 2.25;
+        }
+        #out .launch + .ln {
+          min-height: 0;
+          height: 8px;
+          overflow: hidden;
+        }
+        .launch {
+          margin-top: -0.6em;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+        #term:not(:has(#kbd:focus)) #cursor {
+          animation: call 1.45s ease-in-out 3;
+        }
+        @keyframes call {
+          50% {
+            box-shadow:
+              inset 0 0 0 2px var(--fg-hi),
+              0 0 7px var(--fg-hi);
+          }
+        }
       }
 
       /* neofetch */
@@ -319,7 +378,6 @@
         white-space: pre; /* one unwrapped line: Home and End reach its ends */
       }
 
-      /* ---- CRT glass: scanlines + vignette overlay ---- */
       #fx {
         position: fixed;
         inset: 0;
@@ -413,7 +471,6 @@
         }
       }
 
-      /* ---- no-JS fallback: the terminal, pre-recorded ---- */
       .js #fallback {
         display: none;
       }
@@ -456,7 +513,10 @@
       <p><span class="ps1">constantine@mureev.com:~$ </span>contacts</p>
       <ul>
         <li><a href="mailto:constantine@mureev.com">constantine@mureev.com</a></li>
-        <li><a href="https://www.linkedin.com/in/mureev/">LinkedIn</a> · <a href="https://t.me/mureev">Telegram</a></li>
+        <li>
+          <a href="https://www.linkedin.com/in/mureev/">LinkedIn</a> · <a href="https://t.me/mureev">Telegram</a> ·
+          <a href="https://github.com/mureev">GitHub</a>
+        </li>
       </ul>
       <div class="gap"></div>
       <p><span class="ps1">constantine@mureev.com:~$ </span>cv</p>
@@ -473,10 +533,7 @@
       <p class="dim">// JavaScript is off — the interactive terminal needs it. The facts above don't.</p>
     </main>
 
-    <!-- The terminal. #out is the scrollback, a log screen readers can
-         browse and hear grow; #row is the live input line, mirrored from
-         the hidden textarea below — eyes only, since the textarea itself
-         is what assistive tech reads. Without JS, all of it stays hidden. -->
+    <!-- Assistive tech uses the log and textarea. The prompt mirrors the textarea. -->
     <div id="term" role="main" aria-label="Interactive terminal — Constantine Mureev">
       <form id="commands"><div id="out" role="log" aria-live="polite"></div></form>
       <div id="row" aria-hidden="true">
@@ -494,28 +551,7 @@
     </div>
 
     <script type="module">
-      /* =====================================================================
-       csh — the Constantine shell
-
-       Hand-rolled vanilla JS. Two layers, one file:
-
-         CORE   pure logic — parsing, history, completion, the command
-                registry. Commands return *descriptions* of output (Blocks),
-                never DOM. No document, no window, no clock of its own:
-                test/unit.test.js cuts it out by the @core markers and runs
-                it in a bare node:vm, so DOM access in here fails the suite.
-
-         SHELL  the imperative rind — renders Blocks into DOM, mirrors the
-                keyboard sink into the prompt row, performs effects
-                (theme swap, scroll).
-
-       Data flow, the whole thing:
-
-           keystrokes → #kbd → exec(raw) → dispatch(raw, ctx) → Block[]
-                                              │ (pure)
-                                              ▼
-                                     applyBlocks → DOM
-       ===================================================================== */
+      /* csh: the pure core returns blocks. The shell renders them. */
 
       /* @core-start */
 
@@ -537,22 +573,14 @@
         email: 'mailto:constantine@mureev.com',
         linkedin: 'https://www.linkedin.com/in/mureev/',
         telegram: 'https://t.me/mureev',
+        github: 'https://github.com/mureev',
         renmoney: 'https://renmoney.com',
         cvEn: 'https://mureev.com/assets/CV/Constantine%20Mureev.pdf',
         cvRu: 'https://mureev.com/assets/CV/%D0%9A%D0%BE%D0%BD%D1%81%D1%82%D0%B0%D0%BD%D1%82%D0%B8%D0%BD%20%D0%9C%D1%83%D1%80%D0%B5%D0%B5%D0%B2.pdf',
         gif: 'https://media1.giphy.com/media/mQI2sfO7U7MOcxoPdn/giphy.gif',
       };
 
-      /* Output vocabulary — the only shapes a command may produce.
-       Part  = string                       plain text
-             | { t, c }                     styled text  (c: css class)
-             | { t, a }                     link         (a: href)
-             | { t, cmd }                   clickable command
-       Block = { ln: Part[] }               one output line
-             | { neo: SpecSheet }           the neofetch card (data only)
-             | { gif: {src, w, alt} }       an image
-             | { clear: true }              wipe the scrollback
-             | { theme: string }            switch + persist a theme      */
+      /* Blocks describe lines, media, or effects. Only the shell creates nodes. */
 
       /** The boot greeting — content, not behavior, so it lives in CORE.
         The copy is Constantine's voice. Don't "improve" it. */
@@ -573,6 +601,7 @@
           { t: 'Email', a: LINKS.email },
           { t: 'LinkedIn', a: LINKS.linkedin },
           { t: 'Telegram', a: LINKS.telegram },
+          { t: 'GitHub', a: LINKS.github },
         ],
         [
           { t: 'CV · EN (PDF)', a: LINKS.cvEn },
@@ -600,11 +629,7 @@
         return raw.trim().split(/\s+/).filter(Boolean);
       }
 
-      /** Career clock, anchored to Sep 1, 2009 — the first paid line of code.
-        PDFs go stale; functions don't. When the CV and this function
-        disagree, believe the function.
-        @param {Date} now  injected for testability — the core owns no clock
-        @returns {{y: number, m: number}} full years and leftover months   */
+      /** Completed years and months since September 2009. */
       function tenure(now) {
         const months = (now.getFullYear() - 2009) * 12 + now.getMonth() - 8;
         return { y: Math.floor(months / 12), m: months % 12 };
@@ -704,10 +729,7 @@
         };
       }
 
-      /* -----------------------------------------------------------------
-       The registry. Every command: { d: one-line description,
-       run(arg, ctx) → Block[] }. Eleven, on purpose: AGENTS.md, Before editing.
-       ----------------------------------------------------------------- */
+      /* Eleven commands. Each returns blocks for applyBlocks. */
       const COMMANDS = {
         help: {
           d: 'this list',
@@ -740,6 +762,8 @@
                 { t: 'LinkedIn', a: LINKS.linkedin },
                 ', or IM me in ',
                 { t: 'Telegram', a: LINKS.telegram },
+                ' · ',
+                { t: 'GitHub', a: LINKS.github },
               ],
             },
           ],
@@ -761,6 +785,8 @@
                 { t: 'mureev', a: LINKS.linkedin },
                 ' | Telegram: ',
                 { t: '@mureev', a: LINKS.telegram },
+                ' | GitHub: ',
+                { t: 'mureev', a: LINKS.github },
               ],
             },
           ],
@@ -872,9 +898,7 @@
       });
 
       /* @core-end */
-      /* =====================================================================
-       SHELL — the imperative rind. Everything below touches the DOM.
-       ===================================================================== */
+      /* Terminal shell */
 
       const $id = (i) => document.getElementById(i);
       const term = $id('term'),
@@ -894,8 +918,6 @@
         }, // a retired theme shows as green
       };
       const hist = new Hist();
-
-      /* ---------- rendering: Parts and Blocks → DOM ----------------------- */
 
       /** @param {Part} p @returns {Node} — textContent only; no innerHTML,
         no injection surface, nothing for a pentest to find. */
@@ -988,24 +1010,22 @@
         }
       }
 
-      /** The effect interpreter: Blocks in, side effects out. This is the
-        entire surface area between pure and impure — keep it boring. */
+      function clearOutput() {
+        motion?.dispose();
+        motion = null;
+        out.replaceChildren();
+      }
       function applyBlocks(blocks) {
         for (const b of blocks) {
           if (b.ln) line(b.ln);
           else if (b.neo) renderNeo(b.neo);
           else if (b.gif) renderGif(b.gif);
-          else if (b.clear) out.replaceChildren();
+          else if (b.clear) clearOutput();
           else if (b.theme) setTheme(b.theme);
         }
       }
 
-      /** Keep the prompt in sight: when it has gone below what can be seen —
-        after new output, or under a phone's keyboard, which shrinks the
-        visual viewport and (on iOS) not the page — bring it to the bottom of
-        that. A prompt in sight is left where it is: the phone scrolls on its
-        own too, and two hands on one wheel made every key a jolt. A screen
-        with less to show stops at its top, which is where a cleared one belongs. */
+      /* Scroll only below the visual viewport. iOS also pans while typing. */
       function scroll() {
         const vv = window.visualViewport,
           seen = vv ? vv.offsetTop + vv.height : innerHeight;
@@ -1018,24 +1038,12 @@
         if (document.activeElement === kbd && visualViewport.scale < 1.01) scroll();
       });
 
-      /* --------------------------------------------------------------------
-       THE ONE CLEVER TRICK — read this before "simplifying" it.
-
-       Every web terminal must answer: where do keystrokes come from?
-       The naive answer — document.onkeydown — fails the moment input
-       isn't a US-QWERTY physical keyboard: Android IMEs batch text and
-       report keyCode 229, iOS autocorrect rewrites words after the fact,
-       dead keys compose, and paste is a different event entirely.
-
-       So we don't fight the platform. An invisible <textarea> (#kbd) is
-       the single source of truth for the line being edited. The browser
-       gives us IME, mobile keyboards, paste, selection and backspace
-       semantics for free — we merely *mirror* its value and caret into
-       the styled prompt row on every change. ~40 lines instead of a
-       2,000-line keyboard layer. That's the trade, and it's a good one.
-       -------------------------------------------------------------------- */
+      /* THE ONE CLEVER TRICK
+         Mirror the value and caret of #kbd. The textarea handles selection,
+         composition, paste and mobile IME edits that keydown alone misses. */
 
       function render() {
+        if (kbd.value) motion?.pause();
         const v = kbd.value,
           s = kbd.selectionStart,
           g = glyphAt(v, s);
@@ -1049,8 +1057,8 @@
         render();
       }
 
-      /* ---------- execution ----------------------------------------------- */
       function exec(raw) {
+        motion?.pause();
         line([{ t: PS1, c: 'ps1' }, raw]);
         hist.push(raw);
         applyBlocks(dispatch(raw, ctx));
@@ -1058,7 +1066,6 @@
         scroll();
       }
 
-      /* ---------- keyboard wiring ----------------------------------------- */
       const PASTE_MAX = 100;
       const selecting = () => String(getSelection() || '') !== ''; // then the keys and taps are for copying
 
@@ -1128,7 +1135,7 @@
           scroll();
         } else if (k === 'l' && e.ctrlKey) {
           e.preventDefault();
-          out.replaceChildren();
+          clearOutput();
           scroll();
         } else if (k === 'u' && e.ctrlKey) {
           e.preventDefault();
@@ -1139,19 +1146,17 @@
           line([{ t: PS1, c: 'ps1' }]);
           line('logout');
           line([{ t: 'Connection to mureev.com closed.', c: 'dim' }]);
+          motion?.dispose();
           row.remove();
           kbd.remove();
           scroll();
         }
       });
 
-      /* Focus routing: physical keys land in the sink even if focus wandered;
-       taps focus it too — but never at the price of a text selection or a
-       link click. Tab is the browser's, and a focused link or command keeps
-       its own keys (Enter, Space, arrows); only typing jumps to the prompt.
-       The terminal should feel inevitable, not grabby. */
+      /* Route typing to the prompt, preserving native Tab, link and button keys. */
       const focus = () => kbd.focus({ preventScroll: true });
       // Keep global input routing off the static page if startup fails.
+      let motion;
       greeting();
       render();
       document.documentElement.classList.add('js');
@@ -1159,7 +1164,7 @@
 
       document.addEventListener('keydown', (e) => {
         if (!kbd.isConnected || e.isComposing || e.target === kbd || e.key === 'Tab') return;
-        const own = e.target.closest('a, .cmd');
+        const own = e.target.closest('a, button');
         if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1 && !(own && e.key === ' ')) {
           focus();
           kbd.setRangeText(e.key, kbd.selectionStart, kbd.selectionEnd, 'end');
@@ -1178,6 +1183,7 @@
           return;
         }
         if (e.button > 0) return; // a context menu is the browser's
+        if (e.target.closest('#motion')) return;
         if (e.target.closest('.cmd')) {
           if (e.pointerType === 'mouse') focus();
           return;
@@ -1207,23 +1213,162 @@
       document.addEventListener('touchend', (e) => {
         const tapped = tap && !e.touches.length;
         tap = null;
-        if (!tapped || e.target.closest('a, .cmd') || selecting()) return;
+        if (!tapped || e.target.closest('a, button') || selecting()) return;
         e.preventDefault();
         focus();
       });
       document.getElementById('commands').addEventListener('submit', (e) => {
         e.preventDefault();
         if (!kbd.isConnected || !e.submitter || selecting()) return;
+        if (e.submitter.id === 'motion') return motion.toggle();
         const fromKeyboard = e.submitter.matches(':focus-visible');
         exec(e.submitter.value);
         if (fromKeyboard) focus();
       });
 
-      /* ---------- first screen -------------------------------------------- */
+      // A 120 × 40 grid. Leave the text logo intact if canvas is unavailable.
+      function intro(mark) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1200;
+        canvas.height = 400;
+        if (matchMedia('(forced-colors: active)').matches) return;
+        const g = canvas.getContext('2d');
+        if (!g) return;
+        const chrome =
+          'faffff ccffff 94ecff 7ad9ff 44b2ff 627afa 675aea 484296 28245d fffbd3 ffceba ff8fc6 ff60bc f7319b bf2591 ff87de ffefff'.split(
+            ' ',
+          );
+        const wave = ['#493199', '#a14cd5', '#fc56ac', '#ff987e', '#ffda7c', '#fffed4'];
+        const still = matchMedia('(prefers-reduced-motion: reduce)');
+        const { sin } = Math;
+        let settled = false;
+        function paint(time) {
+          const t = Math.min(time, 4.7) + 0.5;
+          const tail = Math.max(0, time - 4.7);
+          // Match the opening speed, then coast at one cycle per 20 seconds.
+          const phase = t * 2 + tail * 0.32 + 1.68 * (1 - Math.exp(-tail));
+          // Once CM settles, repaint only the band below it.
+          const top = settled ? 260 : 0;
+          g.fillStyle = '#081514';
+          g.fillRect(0, top, 1200, 400 - top);
+          g.font = 'bold 16px Menlo, monospace';
+          g.textBaseline = 'top';
+          for (let i = 0; i < 100; i++) {
+            if ((i * i * 37) % 400 < top) continue;
+            g.fillStyle = sin(i + t * 2) > 0.7 ? '#bfddff' : '#614f9d';
+            g.fillText('·', (i * 227 + 1200 - t * 26) % 1200, (i * i * 37) % 400);
+          }
+          for (let n = 0; n < 12; n++) {
+            g.fillStyle = wave[n >> 1];
+            for (let x = 0; x < 120; x++)
+              g.fillText('·:+x%#'[n >> 1], x * 10, 300 + 30 * sin(x * 0.083 + phase + n * 0.23) + n * 4.4);
+          }
+          if (!top) drawMark(t, tail);
+          settled = tail > 0;
+          g.fillStyle = '#0002';
+          for (let y = top + 2; y < 400; y += 4) g.fillRect(0, y, 1200, 1);
+        }
+        function drawMark(t, tail) {
+          // Stroke a slanted CM from back to front.
+          const shadow = [null, '#361c59', '#361c59', '#af4fee'];
+          for (let d = 3; d >= 0; d--)
+            for (let y = 0; y < 18; y++) {
+              const row = [
+                '01111010001',
+                '10000011011',
+                '10000011111',
+                '10000010101',
+                '10000010001',
+                '10000010001',
+                '01111010001',
+              ][Math.floor(y / 2.5)];
+              for (let x = 0; x < 44; x++) {
+                if (row[x >> 2] === '0') continue;
+                const u = 35 + x + Math.round((17.5 - y) * 0.23);
+                const shine = !tail && Math.abs(((u + y * 0.7 + 140 - 33 * t) % 140) - 18) < 2;
+                g.fillStyle = shadow[d] || (shine ? 'white' : '#' + chrome[Math.min(y, 16)]);
+                g.fillRect((u + d) * 10, (4 + y + d) * 10, 30, 9);
+              }
+            }
+          for (const [x, y] of [
+            [42, 4],
+            [79, 21],
+            [95, 8],
+            [22, 21],
+          ]) {
+            if (sin(t * 3 + x) > 0.15) {
+              g.fillStyle = 'white';
+              g.fillRect(x * 10 - 20, y * 10, 50, 9);
+              g.fillRect(x * 10, y * 10 - 20, 10, 49);
+            }
+          }
+        }
+        paint(0);
+        mark.replaceChildren(canvas);
+        if (still.matches || !window.IntersectionObserver) return;
+        const button = document.createElement('button');
+        button.id = 'motion';
+        button.type = 'submit';
+        mark.after(button);
+        let elapsed = 0,
+          last = performance.now(),
+          paused = false,
+          visible = true,
+          id;
+        function frame(now) {
+          if (!canvas.isConnected) return observer.disconnect();
+          if (now - last >= (elapsed < 4700 ? 50 : 80)) {
+            elapsed += now - last;
+            paint(elapsed / 1000);
+            last = now;
+          }
+          id = requestAnimationFrame(frame);
+        }
+        function sync() {
+          cancelAnimationFrame(id);
+          button.hidden = still.matches;
+          if (!paused && !still.matches && !document.hidden && visible) {
+            last = performance.now();
+            id = requestAnimationFrame(frame);
+          }
+        }
+        const observer = new IntersectionObserver(([entry]) => {
+          visible = entry.isIntersecting;
+          sync();
+        });
+        function setPaused(value) {
+          paused = value;
+          button.textContent = paused ? '▶' : '❚❚';
+          button.setAttribute('aria-label', paused ? 'Resume animation' : 'Pause animation');
+          sync();
+        }
+        observer.observe(canvas);
+        document.addEventListener('visibilitychange', sync);
+        still.addEventListener('change', sync);
+        setPaused(false);
+        return {
+          pause() {
+            if (!paused) setPaused(true);
+          },
+          dispose() {
+            cancelAnimationFrame(id);
+            observer.disconnect();
+            document.removeEventListener('visibilitychange', sync);
+            still.removeEventListener('change', sync);
+            button.remove();
+          },
+          toggle() {
+            setPaused(!paused);
+          },
+        };
+      }
+
       function greeting() {
         const title = document.createElement('h1');
         title.textContent = INTRO.name;
-        out.append(logo());
+        const mark = logo();
+        out.append(mark);
+        motion = intro(mark);
         line([]);
         out.append(title);
         line([]);
@@ -1231,7 +1376,7 @@
         line(INTRO.invite, 'invite');
         for (const links of CONTACT_ROWS) line(links, 'reach');
         line([]);
-        line(INTRO.help);
+        line(INTRO.help, 'launch');
         blank();
         line([{ t: motd(ctx.now()), c: 'dim' }]);
         if (matchMedia('(pointer: coarse)').matches) {
@@ -1239,8 +1384,6 @@
           kbd.addEventListener('focus', () => hint.remove(), { once: true });
         }
       }
-
-      /* ---------- hooks & hellos ------------------------------------------- */
 
       /* The only name the page puts on window — for the e2e suite, and
        for you, console explorer. */
