@@ -305,7 +305,7 @@ const show = (s) => JSON.stringify(s).slice(0, 80);
 function survives(raw) {
     let blocks;
     try { blocks = csh.dispatch(raw, CTX()); }
-    catch (e) { throw new Error(`dispatch threw on ${show(raw)}: ${e.message}`); }
+    catch (e) { throw new Error(`dispatch threw on ${show(raw)}: ${e.message}`, { cause: e }); }
     ok(Array.isArray(blocks), 'not a Block[] for ' + show(raw));
     for (const blk of blocks) { const err = vocabularyError(blk); ok(!err, `${err} for ${show(raw)}`); }
     ok(csh.parse(raw).every((w) => w && !/\s/.test(w)), 'parse leaked whitespace for ' + show(raw));
@@ -317,7 +317,7 @@ function survives(raw) {
     }
     let r;
     try { r = csh.complete(raw); }
-    catch (e) { throw new Error(`complete threw on ${show(raw)}: ${e.message}`); }
+    catch (e) { throw new Error(`complete threw on ${show(raw)}: ${e.message}`, { cause: e }); }
     ok(r === null || (typeof r.set === 'string' ? r.set.endsWith(' ') && !('list' in r)
         : Array.isArray(r.list) && r.list.length > 1), 'malformed completion for ' + show(raw));
 }
@@ -548,7 +548,7 @@ test('no Trojan Source: no bidi controls or invisible characters in any text fil
     // every format character (bidi controls, zero-widths, the BOM, soft hyphens…) and everything
     // Unicode says renders as nothing (variation selectors, Hangul fillers, the grapheme joiner…)
     const hidden = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/u;
-    const TEXT = /\.(html|txt|md|js|py|ya?ml|conf|inc|json|svg)$|^(Dockerfile|LICENSE|\.[a-z]+ignore)$/;
+    const TEXT = /\.(html|txt|md|m?js|py|ya?ml|conf|inc|json|svg)$|^(Dockerfile|LICENSE|\.[a-z]+ignore)$/;
     const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
         e.name === '.git' || e.name === 'node_modules' ? []
             : e.isDirectory() ? walk(path.join(dir, e.name))
