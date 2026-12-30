@@ -140,9 +140,9 @@ confident, ask anyway — confidence is how the first attempt died.
 
 ## Commits
 
-A milestone is a change set the owner has approved and `npm test` has
-passed on. Each milestone is one commit on `master`, and each commit is one
-milestone:
+Work on a branch based on the latest `master`. A milestone is a change set
+the owner has approved and `npm test` has passed on. Make one local commit
+per milestone on that branch.
 
 - imperative subject, ≤ 72 characters; the body says what changed and why,
   grouped by area, and accounts for every file in the diff;
@@ -150,9 +150,11 @@ milestone:
   no session links: they point at private sessions, dead for everyone else;
 - nothing rides along — no drive-by fixes, no WIP.
 
-Never push, tag, amend or rewrite history. Publishing is the owner's move —
-and a push to `master` *is* a deploy: CI publishes the image, and the server
-rolls it out within minutes.
+Hand the owner the branch name, reviewed commit, diff summary and test results.
+The owner publishes the branch and opens the pull request. Merge only after
+review and passing checks on the exact revision. A merge to `master` triggers
+the release workflow. The owner verifies the live version after rollout.
+Agents never push, merge, tag, amend or rewrite history.
 
 ## Definition of done
 
