@@ -66,7 +66,8 @@ docker build -t mureev.com . && docker run -p 8080:80 mureev.com
 
 ### Release
 
-Push to `master` — that is the deploy. CI runs the suites, builds the image
+The owner publishes changes through reviewed pull requests. After the checks
+pass, the owner merges into `master` to start deployment. CI runs the suites, builds the image
 once, tests it (a smoke test, then the e2e suite against the container) and
 publishes that image to GHCR as `ghcr.io/mureev/mureev.com`, from a job that
 runs no npm code and is the only one holding a token that can deploy. The
