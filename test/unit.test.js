@@ -662,14 +662,61 @@ test('contact facts agree: LINKS = no-JS fallback = llms.txt = index.txt (what c
     ok(prose.includes(l), 'index.txt lacks the greeting line: ' + l);
   ok(text.includes(csh.LOGO) && text.includes(csh.PS1), 'index.txt is not the session: logo and prompt');
 });
-test('the GitHub profile intro (top of README.md) names what the greeting links to', () => {
-  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-  const intro = readme.slice(0, readme.indexOf('\n---'));
+const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+function currentReview(source, now) {
+  source = source.replaceAll('\r\n', '\n');
+  const match = /^\x3c!-- last_reviewed: (\d{4}-\d{2}-\d{2}) -->\n\n/.exec(source);
+  if (!match || source.split('last_reviewed').length !== 2) return false;
+  const reviewed = Date.parse(match[1]);
+  if (!Number.isFinite(reviewed) || new Date(reviewed).toISOString().slice(0, 10) !== match[1]) return false;
+  const ageDays = Math.floor((now - reviewed) / 86400000);
+  return ageDays >= 0 && ageDays <= 180;
+}
+test('profile review date is unique, valid and no older than 180 days', () => {
+  ok(currentReview(readme, Date.now()));
+  const marker = '<!-- last_reviewed: 2026-01-01 -->\n\n';
+  const day = Date.parse('2026-01-01');
+  ok(currentReview(marker.replaceAll('\n', '\r\n'), day));
+  ok(currentReview(marker, day + 180 * 86400000));
+  ok(!currentReview(marker, day + 181 * 86400000));
+  ok(!currentReview(marker, day - 1));
+  ok(!currentReview(marker.replace('01-01', '02-30'), Date.parse('2026-03-04')));
+  ok(!currentReview(marker + marker, day));
+  ok(!currentReview('', day));
+});
+function profileIntro(source) {
+  source = source.replaceAll('\r\n', '\n');
+  const divider = source.indexOf('\n---\n');
+  return divider < 0 ? '' : source.slice(source.indexOf('\n\n') + 2, divider);
+}
+test('the GitHub profile starts with the greeting and names its links', () => {
+  const intro = profileIntro(readme);
+  eq(profileIntro(readme.replaceAll(/\r?\n/g, '\r\n')), intro);
+  ok(intro.startsWith("### Hey, I'm Constantine.\n"));
+  ok(intro.includes('[mureev.com](https://mureev.com/)'));
   const linked = csh.GREETING.flat()
     .filter((p) => p && p.a)
     .map((p) => p.t);
-  ok(linked.length > 0, 'the greeting links nothing — give this test a new anchor');
+  ok(linked.length > 0);
   for (const name of linked) ok(intro.includes(name), name + ' missing from the README profile intro');
+  ok(!profileIntro('metadata\n\nIntro\n---\nRenmoney').includes('Renmoney'));
+});
+test('local documentation links and section anchors resolve in a checkout', () => {
+  for (const file of ['README.md', 'AGENTS.md', 'GUIDE.md', 'docs/architecture.md', 'docs/user-guide.md']) {
+    const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    for (const [, url] of source.matchAll(/\]\(([^)]+)\)/g)) {
+      if (url.startsWith('https://')) continue;
+      const [name, anchor] = url.split('#');
+      const target = path.resolve(ROOT, path.dirname(file), name);
+      ok(target.startsWith(ROOT + path.sep) && fs.existsSync(target), file + ': ' + url);
+      if (!anchor) continue;
+      const headings = [...fs.readFileSync(target, 'utf8').matchAll(/^#+ (.+)$/gm)];
+      ok(
+        headings.some(([, title]) => title.toLowerCase().replaceAll(' ', '-') === anchor),
+        file + ': ' + url,
+      );
+    }
+  }
 });
 test('no Trojan Source: no bidi controls or invisible characters in any text file', () => {
   // every format character (bidi controls, zero-widths, the BOM, soft hyphens…) and everything
