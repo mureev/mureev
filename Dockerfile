@@ -3,7 +3,7 @@
 
 # Pinned minor: builds shouldn't change because Tuesday happened.
 # (-slim skips the njs/geoip modules a static site will never load.)
-FROM nginx:1.31-alpine-slim
+FROM nginx:1.31-alpine-slim@sha256:16e1ee2677b0d3bd86f318c5d92e53e77fd84ee60a51313f712b805367059865
 
 LABEL org.opencontainers.image.title="mureev.com" \
       org.opencontainers.image.description="Personal site of Constantine Mureev — a terminal, hand-rolled" \

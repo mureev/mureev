@@ -66,6 +66,11 @@ docker build -t mureev.com . && docker run -p 8080:80 mureev.com
 
 ### Release
 
+Review every Docker base digest. Security checks compare secrets, dependencies
+and code patterns against the base, including inline scripts. Test the checks
+with `python3 -I -m unittest discover -s ci`. The Merge gate requires a complete
+attempt on the checked revision. Rerun all jobs after a failure.
+
 The owner publishes changes through reviewed pull requests. After the checks
 pass, the owner merges into `master` to start deployment. CI runs the suites, builds the image
 once, tests it (a smoke test, then the e2e suite against the container) and
