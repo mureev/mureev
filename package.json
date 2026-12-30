@@ -9,7 +9,7 @@
   "scripts": {
     "test": "npm run lint && npm run format:check && npm run test:unit && npm run test:coverage && npm run test:e2e",
     "lint": "node test/extract.mjs && eslint test *.mjs .checks/terminal.js .checks/theme.js",
-    "format:check": "prettier --check \"*.mjs\" \"test/*.mjs\" package.json .prettierrc.json",
+    "format:check": "prettier --check \"*.mjs\" \"test/*.{js,mjs}\" \"content/*.html\" package.json .prettierrc.json",
     "test:unit": "node test/unit.test.js",
     "test:coverage": "node test/extract.mjs && vitest run && node test/coverage.mjs",
     "test:e2e": "node test/e2e.test.js && playwright test"
