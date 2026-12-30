@@ -8,7 +8,8 @@ The browser runs the same source that a reader sees in the repository.
 The first script restores a saved theme. Ordinary HTML provides the name,
 contact links and both CVs. The module renders the terminal before switching
 visibility and taking over keyboard input. A missing module leaves the links usable.
-The greeting draws CM on a decorative canvas for at most 4.7 seconds.
+After 4.7 seconds the monogram settles and only the wave moves. The page suspends
+drawing outside the viewport or in a hidden tab. Input and commands pause it.
 Reduced motion keeps the first frame. Without a 2D context or in forced colors,
 the terminal keeps its text logo. Clearing the terminal stops the animation.
 The [404](../content/404.html) and [50x](../content/50x.html) pages stand alone.

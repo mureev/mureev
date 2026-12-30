@@ -23,7 +23,7 @@
          Edit one, and the unit suite prints this tag's new policy. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-x2n7E5EngsYUZRkrCxLc21sKpcx+XkbNMqyxmn6EkvE=' 'sha256-8FVMBt5OoVkQS4XO41v4VJu77dTixspJTNkmf1zrP7w='; style-src 'sha256-+Hw3HdptSjMvMHCi4vKNTsJ/hSHb6ckuXaLvvMYWhxQ='; img-src 'self' https://media1.giphy.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'"
+      content="default-src 'none'; script-src 'sha256-x2n7E5EngsYUZRkrCxLc21sKpcx+XkbNMqyxmn6EkvE=' 'sha256-pgH7yZlhaixSnSYnmdQkiMv3Z7yNfNtcuhGehd5i6sk='; style-src 'sha256-D43F2Dm4N0rvRgBqNYz3+5/QUXgS3kCp4sEFX6cFwM4='; img-src 'self' https://media1.giphy.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="dark" />
@@ -152,13 +152,13 @@
         text-underline-offset: 3px;
       }
       a:hover,
-      .cmd:hover {
+      button:hover {
         background: var(--fg);
         color: var(--bg);
         text-shadow: none;
       }
       a:focus-visible,
-      .cmd:focus-visible {
+      button:focus-visible {
         outline: 2px solid var(--fg-hi);
         outline-offset: 2px;
       }
@@ -175,7 +175,7 @@
       .ps1 {
         color: var(--fg-dim);
       }
-      .cmd {
+      button {
         padding: 0;
         border: 0;
         background: none;
@@ -270,6 +270,17 @@
         animation: none;
       }
 
+      #out {
+        position: relative;
+      }
+      #motion {
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 40px;
+        height: 40px;
+        text-decoration: none;
+      }
       .logo canvas {
         display: block;
         width: 100%;
@@ -999,14 +1010,17 @@
         }
       }
 
-      /** The effect interpreter: Blocks in, side effects out. This is the
-        entire surface area between pure and impure — keep it boring. */
+      function clearOutput() {
+        motion?.dispose();
+        motion = null;
+        out.replaceChildren();
+      }
       function applyBlocks(blocks) {
         for (const b of blocks) {
           if (b.ln) line(b.ln);
           else if (b.neo) renderNeo(b.neo);
           else if (b.gif) renderGif(b.gif);
-          else if (b.clear) out.replaceChildren();
+          else if (b.clear) clearOutput();
           else if (b.theme) setTheme(b.theme);
         }
       }
@@ -1029,6 +1043,7 @@
          composition, paste and mobile IME edits that keydown alone misses. */
 
       function render() {
+        if (kbd.value) motion?.pause();
         const v = kbd.value,
           s = kbd.selectionStart,
           g = glyphAt(v, s);
@@ -1043,6 +1058,7 @@
       }
 
       function exec(raw) {
+        motion?.pause();
         line([{ t: PS1, c: 'ps1' }, raw]);
         hist.push(raw);
         applyBlocks(dispatch(raw, ctx));
@@ -1119,7 +1135,7 @@
           scroll();
         } else if (k === 'l' && e.ctrlKey) {
           e.preventDefault();
-          out.replaceChildren();
+          clearOutput();
           scroll();
         } else if (k === 'u' && e.ctrlKey) {
           e.preventDefault();
@@ -1130,6 +1146,7 @@
           line([{ t: PS1, c: 'ps1' }]);
           line('logout');
           line([{ t: 'Connection to mureev.com closed.', c: 'dim' }]);
+          motion?.dispose();
           row.remove();
           kbd.remove();
           scroll();
@@ -1139,6 +1156,7 @@
       /* Route typing to the prompt, preserving native Tab, link and button keys. */
       const focus = () => kbd.focus({ preventScroll: true });
       // Keep global input routing off the static page if startup fails.
+      let motion;
       greeting();
       render();
       document.documentElement.classList.add('js');
@@ -1146,7 +1164,7 @@
 
       document.addEventListener('keydown', (e) => {
         if (!kbd.isConnected || e.isComposing || e.target === kbd || e.key === 'Tab') return;
-        const own = e.target.closest('a, .cmd');
+        const own = e.target.closest('a, button');
         if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1 && !(own && e.key === ' ')) {
           focus();
           kbd.setRangeText(e.key, kbd.selectionStart, kbd.selectionEnd, 'end');
@@ -1165,6 +1183,7 @@
           return;
         }
         if (e.button > 0) return; // a context menu is the browser's
+        if (e.target.closest('#motion')) return;
         if (e.target.closest('.cmd')) {
           if (e.pointerType === 'mouse') focus();
           return;
@@ -1194,13 +1213,14 @@
       document.addEventListener('touchend', (e) => {
         const tapped = tap && !e.touches.length;
         tap = null;
-        if (!tapped || e.target.closest('a, .cmd') || selecting()) return;
+        if (!tapped || e.target.closest('a, button') || selecting()) return;
         e.preventDefault();
         focus();
       });
       document.getElementById('commands').addEventListener('submit', (e) => {
         e.preventDefault();
         if (!kbd.isConnected || !e.submitter || selecting()) return;
+        if (e.submitter.id === 'motion') return motion.toggle();
         const fromKeyboard = e.submitter.matches(':focus-visible');
         exec(e.submitter.value);
         if (fromKeyboard) focus();
@@ -1220,23 +1240,35 @@
           );
         const wave = ['#493199', '#a14cd5', '#fc56ac', '#ff987e', '#ffda7c', '#fffed4'];
         const still = matchMedia('(prefers-reduced-motion: reduce)');
-        const start = performance.now();
-        let last = start;
         const { sin } = Math;
-        function paint(t) {
+        let settled = false;
+        function paint(time) {
+          const t = Math.min(time, 4.7) + 0.5;
+          const tail = Math.max(0, time - 4.7);
+          // Match the opening speed, then coast at one cycle per 20 seconds.
+          const phase = t * 2 + tail * 0.32 + 1.68 * (1 - Math.exp(-tail));
+          // Once CM settles, repaint only the band below it.
+          const top = settled ? 260 : 0;
           g.fillStyle = '#081514';
-          g.fillRect(0, 0, 1200, 400);
+          g.fillRect(0, top, 1200, 400 - top);
           g.font = 'bold 16px Menlo, monospace';
           g.textBaseline = 'top';
           for (let i = 0; i < 100; i++) {
+            if ((i * i * 37) % 400 < top) continue;
             g.fillStyle = sin(i + t * 2) > 0.7 ? '#bfddff' : '#614f9d';
             g.fillText('·', (i * 227 + 1200 - t * 26) % 1200, (i * i * 37) % 400);
           }
           for (let n = 0; n < 12; n++) {
             g.fillStyle = wave[n >> 1];
             for (let x = 0; x < 120; x++)
-              g.fillText('·:+x%#'[n >> 1], x * 10, 300 + 30 * sin(x * 0.083 + t * 2 + n * 0.23) + n * 4.4);
+              g.fillText('·:+x%#'[n >> 1], x * 10, 300 + 30 * sin(x * 0.083 + phase + n * 0.23) + n * 4.4);
           }
+          if (!top) drawMark(t, tail);
+          settled = tail > 0;
+          g.fillStyle = '#0002';
+          for (let y = top + 2; y < 400; y += 4) g.fillRect(0, y, 1200, 1);
+        }
+        function drawMark(t, tail) {
           // Stroke a slanted CM from back to front.
           const shadow = [null, '#361c59', '#361c59', '#af4fee'];
           for (let d = 3; d >= 0; d--)
@@ -1253,7 +1285,7 @@
               for (let x = 0; x < 44; x++) {
                 if (row[x >> 2] === '0') continue;
                 const u = 35 + x + Math.round((17.5 - y) * 0.23);
-                const shine = Math.abs(((u + y * 0.7 + 140 - 33 * t) % 140) - 18) < 2;
+                const shine = !tail && Math.abs(((u + y * 0.7 + 140 - 33 * t) % 140) - 18) < 2;
                 g.fillStyle = shadow[d] || (shine ? 'white' : '#' + chrome[Math.min(y, 16)]);
                 g.fillRect((u + d) * 10, (4 + y + d) * 10, 30, 9);
               }
@@ -1270,20 +1302,65 @@
               g.fillRect(x * 10, y * 10 - 20, 10, 49);
             }
           }
-          g.fillStyle = '#0002';
-          for (let y = 2; y < 400; y += 4) g.fillRect(0, y, 1200, 1);
         }
+        paint(0);
+        mark.replaceChildren(canvas);
+        if (still.matches || !window.IntersectionObserver) return;
+        const button = document.createElement('button');
+        button.id = 'motion';
+        button.type = 'submit';
+        mark.after(button);
+        let elapsed = 0,
+          last = performance.now(),
+          paused = false,
+          visible = true,
+          id;
         function frame(now) {
-          if (!canvas.isConnected || still.matches || now - start >= 4700) return;
-          if (now - last >= 50) {
-            paint(0.5 + (now - start) / 1000);
+          if (!canvas.isConnected) return observer.disconnect();
+          if (now - last >= (elapsed < 4700 ? 50 : 80)) {
+            elapsed += now - last;
+            paint(elapsed / 1000);
             last = now;
           }
-          requestAnimationFrame(frame);
+          id = requestAnimationFrame(frame);
         }
-        paint(0.5);
-        mark.replaceChildren(canvas);
-        if (!still.matches) requestAnimationFrame(frame);
+        function sync() {
+          cancelAnimationFrame(id);
+          button.hidden = still.matches;
+          if (!paused && !still.matches && !document.hidden && visible) {
+            last = performance.now();
+            id = requestAnimationFrame(frame);
+          }
+        }
+        const observer = new IntersectionObserver(([entry]) => {
+          visible = entry.isIntersecting;
+          sync();
+        });
+        function setPaused(value) {
+          paused = value;
+          button.textContent = paused ? '▶' : '❚❚';
+          button.setAttribute('aria-label', paused ? 'Resume animation' : 'Pause animation');
+          sync();
+        }
+        observer.observe(canvas);
+        document.addEventListener('visibilitychange', sync);
+        still.addEventListener('change', sync);
+        setPaused(false);
+        return {
+          pause() {
+            if (!paused) setPaused(true);
+          },
+          dispose() {
+            cancelAnimationFrame(id);
+            observer.disconnect();
+            document.removeEventListener('visibilitychange', sync);
+            still.removeEventListener('change', sync);
+            button.remove();
+          },
+          toggle() {
+            setPaused(!paused);
+          },
+        };
       }
 
       function greeting() {
@@ -1291,7 +1368,7 @@
         title.textContent = INTRO.name;
         const mark = logo();
         out.append(mark);
-        intro(mark);
+        motion = intro(mark);
         line([]);
         out.append(title);
         line([]);

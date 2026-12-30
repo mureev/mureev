@@ -356,6 +356,7 @@ section('keyboard & screen readers', DESKTOP, async (context) => {
     solid + ' → ' + hollow,
   );
   const order = [
+    'motion',
     'link:Renmoney',
     'link:Email',
     'link:LinkedIn',
@@ -750,6 +751,15 @@ section('mobile (390×844, touch)', PHONE, async (context) => {
     window.__focus = 0;
     document.getElementById('kbd').addEventListener('focus', () => window.__focus++);
   });
+  const control = page.locator('#motion');
+  await control.tap();
+  check(
+    'touch pauses the wave without opening the keyboard',
+    (await control.getAttribute('aria-label')) === 'Resume animation' &&
+      (await page.evaluate(() => window.__focus)) === 0,
+  );
+  await control.tap();
+  check('touch resumes the wave', (await control.getAttribute('aria-label')) === 'Pause animation');
   await page.locator('#out .cmd', { hasText: 'help' }).first().tap();
   await page.waitForTimeout(150);
   check(
