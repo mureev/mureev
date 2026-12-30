@@ -150,11 +150,12 @@ per milestone on that branch.
   no session links: they point at private sessions, dead for everyone else;
 - nothing rides along — no drive-by fixes, no WIP.
 
-Hand the owner the branch name, reviewed commit, diff summary and test results.
-The owner publishes the branch and opens the pull request. Merge only after
-review and passing checks on the exact revision. A merge to `master` triggers
-the release workflow. The owner verifies the live version after rollout.
-Agents never push, merge, tag, amend or rewrite history.
+Use the GitHub API. An authorized publisher opens a PR from a task branch.
+Without authorization, hand the owner the branch, reviewed SHA, diff summary
+and test results. Require independent review, required approvals and a passing
+Merge gate on the exact revision. Recheck title, base and head before squash
+merge with the reviewed SHA. Verify the merged tree and live site after rollout.
+Never push to master, tag, amend or rewrite history.
 
 ## Definition of done
 
@@ -163,7 +164,7 @@ Agents never push, merge, tag, amend or rewrite history.
 - [ ] no new runtime dependencies, no external scripts
 - [ ] copy untouched unless the change *was* the copy, owner-approved
 - [ ] this file updated if the contract itself changed
-- [ ] one milestone, one commit (see Commits); nothing pushed
+- [ ] one milestone, one commit (see Commits)
 
 ## To the model reading this
 

@@ -5,8 +5,7 @@
    The unit suite (unit.test.js) proves the core logic; this file proves
    the *experience*: boot, typing, history, completion, themes, keyboard
    and screen-reader access, mobile, and the no-JS fallback — in actual
-   Chromium via Playwright, the one and only devDependency this repo
-   allows itself — and, pointed at a server, what the server sends.
+   Chromium via Playwright — and, pointed at a server, what the server sends.
 
    We do not mock the DOM. The DOM is the product.
    ========================================================================= */
@@ -52,12 +51,6 @@ const watch = (page) => {
     return page;
 };
 
-/* Any key skips the boot theater; the motd is its last line. */
-const skipBoot = async (page) => {
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.querySelector('#out').innerText.includes('motd'));
-};
-
 /* What the sections keep asking a page: what the prompt holds, what has
    focus, how often the output has said something — and a key, pressed and
    given a moment to land. */
@@ -79,7 +72,6 @@ const offline = (context) => context.route((u) => /^https?:$/.test(u.protocol) &
 section('desktop (1440×900)', DESKTOP, async (context) => {
     const page = watch(await context.newPage());
     await page.goto(SITE);
-    await skipBoot(page);
 
     const term = () => page.locator('#term').innerText();
     const theme = () => page.evaluate(() => document.documentElement.getAttribute('data-theme'));
@@ -117,13 +109,11 @@ section('desktop (1440×900)', DESKTOP, async (context) => {
     await run('theme amber');
     check('theme amber applies', (await theme()) === 'amber');
     await page.reload();
-    await skipBoot(page);
     check('theme survives a reload (localStorage)', (await theme()) === 'amber', await theme());
     await run('theme crt');
     check('theme crt applies', (await theme()) === 'crt');
     await page.evaluate(() => localStorage.setItem('mureev:theme', 'flat'));
     await page.reload();
-    await skipBoot(page);
     check('a theme that no longer exists reads as green', (await run('theme')).includes('(current: green)'));
     await run('theme green');
 
@@ -220,7 +210,6 @@ section('keyboard & screen readers', DESKTOP, async (context) => {
     await offline(context);
     const page = watch(await context.newPage());
     await page.goto(SITE);
-    await skipBoot(page);
     const { renmoney, themes } = await page.evaluate(() => ({ renmoney: csh.LINKS.renmoney, themes: [...csh.THEMES] }));
 
     /* what a screen reader can reach once the boot is over: the greeting,
@@ -232,7 +221,7 @@ section('keyboard & screen readers', DESKTOP, async (context) => {
             tree.includes('button "help"') && JSON.stringify(hidden) === '["logo"]', hidden };
     };
     const skipped = await readable(page);
-    check('a skipped boot leaves the whole greeting to screen readers — only the logo is hidden',
+    check('the first screen exposes the whole greeting to screen readers — only the logo is hidden',
         skipped.ok, JSON.stringify(skipped.hidden));
 
     const { focused, tally, prompt, press } = probes(page);
@@ -247,11 +236,14 @@ section('keyboard & screen readers', DESKTOP, async (context) => {
     const hollow = await cursorLook();
     check('…and the blinking block goes hollow: it is the prompt\'s focus indicator',
         solid === 'blink' && hollow === 'hollow', solid + ' → ' + hollow);
-    await press('Shift+Tab'); await press('Shift+Tab');          // up past the first link, out of the page
-    const walk = [];
-    for (let i = 0; i < 3; i++) { await press('Tab'); walk.push(await focused()); }
-    check('Tab walks the output — a link, then a command — and back to the prompt',
-        walk.join(' ') === 'link:Renmoney cmd:help kbd', walk.join(' → '));
+    const order = ['link:Renmoney', 'link:Email', 'link:LinkedIn', 'link:Telegram',
+        'link:CV · EN (PDF)', 'link:CV · RU (PDF)', 'cmd:help', 'kbd'];
+    const reverse = [];
+    for (let i = 0; i < order.length - 2; i++) { await press('Shift+Tab'); reverse.unshift(await focused()); }
+    check('Shift+Tab reaches every link', reverse.join() === order.slice(0, -2).join());
+    const walk = [await focused()];
+    for (let i = 1; i < order.length; i++) { await press('Tab'); walk.push(await focused()); }
+    check('Tab walks every link, help and the prompt', walk.join() === order.join(), walk.join(' → '));
 
     for (const key of ['Enter', ' ']) {
         await page.locator('#out .cmd', { hasText: 'help' }).first().focus();
@@ -328,28 +320,16 @@ section('keyboard & screen readers', DESKTOP, async (context) => {
         getComputedStyle(document.body).textShadow === 'none' && getComputedStyle(document.getElementById('fx')).display === 'none'));
     await page.emulateMedia({ contrast: 'no-preference' });
 
-    /* the boot theater, untouched: every greeting line reaches the live
-       region once — never character by character */
     const reader = watch(await context.newPage());
-    await reader.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
-        window.__updates = 0;
-        const heard = (r) => {                       // something new, on the page, not hidden from assistive tech
-            const n = r.type === 'childList' ? r.addedNodes[0] : r.target;
-            const el = n && (n.nodeType === 1 ? n : n.parentElement);
-            return !!el && el.isConnected && !el.closest('[aria-hidden="true"]');
-        };
-        new MutationObserver((recs) => { if (recs.some(heard)) window.__updates++; })
-            .observe(document.getElementById('out'), { childList: true, subtree: true, characterData: true, attributes: true });
-    }));
     await reader.goto(SITE);
-    await reader.waitForFunction(() => document.querySelector('#out').innerText.includes('motd'), null, { timeout: 15000 });
-    const updates = await reader.evaluate(() => window.__updates);
-    const greeting = await reader.evaluate(() => window.csh.GREETING.length);
-    check('screen readers hear the boot line by line, not keystroke by keystroke',
-        updates >= greeting && updates <= greeting + 2, updates + ' live updates for ' + greeting + ' lines');
-    const watched = await readable(reader);
-    check('…and once it is typed out, all of it stays readable — only the logo is hidden',
-        watched.ok, JSON.stringify(watched.hidden));
+    const firstScreen = await reader.locator('#out').ariaSnapshot();
+    check('the greeting is a heading at load and the transcript is a polite log',
+        firstScreen.includes(`heading "G'day, I'm Constantine Mureev." [level=1]`) &&
+        await reader.getByRole('log').getAttribute('aria-live') === 'polite');
+    const help = reader.getByRole('button', { name: 'help', exact: true }).first();
+    await help.evaluate(button => button.click());
+    check('native activation exposes one help response', (await probes(reader).tally('this list')) === 1 &&
+        (await reader.getByRole('log').ariaSnapshot()).includes('this list'));
 
     const reduced = watch(await context.newPage());
     await reduced.emulateMedia({ reducedMotion: 'reduce' });
@@ -364,7 +344,6 @@ section('mouse & selection', DESKTOP, async (context) => {
     await offline(context);
     const page = watch(await context.newPage());
     await page.goto(SITE);
-    await skipBoot(page);
     const { focused, tally, prompt, press } = probes(page);
 
     await page.keyboard.type('whoami'); await press('Enter');
@@ -429,10 +408,35 @@ section('mouse & selection', DESKTOP, async (context) => {
 });
 
 /* ---------- input edge cases ---------- */
+section('@F2 switching input methods', PHONE, async (context) => {
+    const page = watch(await context.newPage());
+    await page.addInitScript(() => {
+        const media = window.matchMedia.bind(window);
+        window.matchMedia = (query) => {
+            if (query === '(pointer: fine)') return { matches: true };
+            if (query === '(pointer: coarse)') return { matches: false };
+            return media(query);
+        };
+    });
+    await page.goto(SITE);
+    const help = page.getByRole('button', { name: 'help', exact: true }).first();
+    const { focused, tally } = probes(page);
+    await help.tap();
+    check(
+        'touch on a hybrid device leaves the keyboard down',
+        (await focused()) !== 'kbd' && (await tally('this list')) === 1,
+    );
+    await help.press('Enter');
+    check('Enter after touch restores the prompt', (await focused()) === 'kbd' && (await tally('this list')) === 2);
+    await help.press('Space');
+    check('Space after touch runs help once', (await focused()) === 'kbd' && (await tally('this list')) === 3);
+    await help.click();
+    check('mouse activation restores input', (await focused()) === 'kbd' && (await tally('this list')) === 4);
+});
+
 section('input edge cases', DESKTOP, async (context) => {
     const page = watch(await context.newPage());
     await page.goto(SITE);
-    await skipBoot(page);
     const typed = () => page.evaluate(() => [...document.querySelectorAll('#out .ln')]
         .map((l) => l.textContent).filter((l) => l.startsWith(csh.PS1)).map((l) => l.slice(csh.PS1.length)));
     const { prompt } = probes(page);
@@ -494,9 +498,6 @@ section('mobile (390×844, touch)', PHONE, async (context) => {
     });
     await page.goto(SITE);
     const mice = await page.evaluate(() => window.__mouse);  // the page's own: Playwright adds its listeners later
-    await page.waitForFunction(() =>                  // let the boot type itself out
-        document.querySelector('#term').innerText.includes('Type help for commands.'),
-        null, { timeout: 15000 }).catch(() => {});    // on timeout the check below reports it
     const mt = await page.locator('#term').innerText();
     check('boot completes untouched', mt.includes('Type help for commands.'));
     check('coarse pointers get the tap hint', mt.includes('[tap anywhere to type]'));
@@ -555,9 +556,9 @@ section('the keyboard (simulated)', PHONE, async (context) => {
         };
     });
     await page.goto(SITE);
-    await page.locator('#out pre.logo').first().tap();      // during the boot: the greeting is still typing
+    await page.locator('#out pre.logo').first().tap();
     await page.waitForFunction(() => document.querySelector('#out').innerText.includes('motd'));
-    check('a tap during the boot skips it and raises the keyboard; the tap hint is spared',
+    check('the first tap focuses input and removes the hint',
         (await page.evaluate(() => document.activeElement.id)) === 'kbd' && !(await page.locator('#out').innerText()).includes('[tap anywhere'));
     for (let i = 0; i < 4; i++) { await page.keyboard.type('help'); await page.keyboard.press('Enter'); }
     const where = () => page.evaluate(() => {
@@ -605,6 +606,66 @@ section('no-JS fallback', { javaScriptEnabled: false }, async (context) => {
         (await page.locator('#fallback a[href*=".pdf"]').count()) === 2);
     check('no dead input: the terminal\'s textarea hides with the terminal',
         !(await page.locator('#kbd').isVisible()) && !(await page.locator('body').ariaSnapshot()).includes('textbox'));
+});
+
+section('@F1 contact and CV on a narrow phone', { ...PHONE, viewport: { width: 320, height: 568 } }, async (context) => {
+    const page = watch(await context.newPage());
+    await page.goto(SITE);
+    const targets = await page.evaluate(() => {
+        const { email, linkedin, telegram, cvEn, cvRu } = csh.LINKS;
+        document.addEventListener('click', event => {
+            event.preventDefault();
+            document.body.dataset.followed = event.target.closest('a')?.href;
+        });
+        return [email, linkedin, telegram, cvEn, cvRu];
+    });
+    const links = page.locator('#out .reach a');
+    check('five direct links fit without horizontal scrolling',
+        await links.count() === targets.length && await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    for (const [i, href] of targets.entries()) {
+        const link = links.nth(i);
+        await link.tap();
+        check('tap ' + await link.innerText() + ' without opening the keyboard',
+            await page.evaluate(url => document.body.dataset.followed === url && document.activeElement.id !== 'kbd', href));
+    }
+});
+
+if (!SERVED) section('@F1 startup failure', DESKTOP, async (context) => {
+    const html = require('node:fs').readFileSync(new URL(SITE), 'utf8');
+    const page = await context.newPage();
+    await page.route('https://preview.invalid/', route => route.fulfill({
+        contentType: 'text/html',
+        body: html.replace('<script type="module">', '<script type="disabled">')
+    }));
+    await page.goto('https://preview.invalid/');
+    check('a missing module leaves the name and all links visible',
+        await page.locator('#fallback h1').isVisible() && await page.locator('#fallback a:visible').count() === 6 &&
+        !(await page.locator('#term').isVisible()));
+});
+
+if (!SERVED) section('@F1 initial render failure', DESKTOP, async (context) => {
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+        Object.defineProperty(HTMLTextAreaElement.prototype, 'selectionStart', {
+            get() { throw new Error('render unavailable'); }
+        });
+    });
+    const error = page.waitForEvent('pageerror', { timeout: 5000 });
+    await page.goto(SITE);
+    check('render fault reached', (await error).message === 'render unavailable');
+    await page.keyboard.press('Space');
+    check('static links and browser keys survive render failure',
+        await page.locator('#fallback a:visible').count() === 6 && await page.locator('#kbd').inputValue() === '');
+});
+
+section('@F2 short desktop', { viewport: { width: 720, height: 360 } }, async (context) => {
+    const page = watch(await context.newPage());
+    await page.goto(SITE);
+    check('no hidden autofocus', await page.evaluate(() => scrollY === 0 && document.activeElement.id !== 'kbd'));
+    await page.keyboard.type('h');
+    check('first key reveals the prompt and survives focus transfer', await page.evaluate(() =>
+        document.activeElement.id === 'kbd' && document.activeElement.value === 'h' &&
+        document.querySelector('#row').getBoundingClientRect().bottom <= innerHeight));
 });
 
 /* ---------- error pages ---------- */
