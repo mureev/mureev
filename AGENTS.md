@@ -77,7 +77,7 @@ conf/
   security-headers.inc      the response headers, all in one place
 Dockerfile                  pinned nginx + conf + content, file modes normalized
 test/
-  unit.test.js              the core in a bare node:vm; zero-dep runner
+  unit.test.js              the core in a bare node:vm; jsdom for markup
   e2e.test.js               real Chromium via Playwright; E2E_URL aims it at a server
 .github/
   workflows/ci.yml          suites, then the image: built once, tested, published from master
