@@ -9,7 +9,7 @@ async function audit(page) {
 test('@F1 contact and CV links are available on arrival', async ({ page }) => {
   await page.goto(home);
   const log = page.getByRole('log');
-  await expect(log.getByRole('link')).toHaveCount(6);
+  await expect(log.getByRole('link')).toHaveCount(7);
   await audit(page);
 });
 test('@F2 help and command output remain accessible', async ({ page }) => {
@@ -37,3 +37,31 @@ for (const name of ['404', '50x']) {
     await expect(page.locator('body')).toHaveText('Home');
   });
 }
+
+test('@F2 the intro moves, accepts input immediately and stops', async ({ page }) => {
+  await page.clock.install();
+  await page.goto(home);
+  const mark = page.locator('#out canvas');
+  const frame = () => mark.evaluate((c) => c.toDataURL());
+  const first = await frame();
+  await page.keyboard.type('help');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('log')).toContainText('this list');
+  await page.clock.runFor(250);
+  expect((await frame()) !== first).toBe(true);
+  await page.clock.fastForward(4800);
+  const last = await frame();
+  await page.clock.runFor(250);
+  expect((await frame()) === last).toBe(true);
+});
+
+test('@F1 reduced motion keeps a static monogram and cursor', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
+  await page.goto(home);
+  const frame = () => page.locator('#out canvas').evaluate((c) => c.toDataURL());
+  const first = await frame();
+  await page.clock.runFor(300);
+  expect((await frame()) === first).toBe(true);
+  await expect(page.locator('#cursor')).toHaveCSS('animation-name', 'none');
+});
