@@ -511,6 +511,20 @@ test('JSON-LD parses and says what the terminal says', () => {
   for (const k of ['linkedin', 'telegram', 'github']) ok(ld.sameAs.includes(csh.LINKS[k]), k + ' missing from sameAs');
 });
 
+test('the share card matches the published Open Graph metadata', () => {
+  const { document } = new (require('jsdom').JSDOM)(html).window;
+  const meta = (name) => document.querySelector(`meta[property="og:image${name}"]`).content;
+  const image = new URL(meta(''));
+  eq(image.origin, 'https://mureev.com');
+  eq(image.pathname, '/assets/og.png');
+  const png = fs.readFileSync(path.join(CONTENT, image.pathname));
+  eq(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  const dimensions = [png.readUInt32BE(16), png.readUInt32BE(20)];
+  eq(dimensions, [1200, 630]);
+  eq(dimensions, [Number(meta(':width')), Number(meta(':height'))]);
+  ok(meta(':alt').includes('Constantine Mureev'));
+});
+
 /* ---------- legibility ---------------------------------------------------------
    WCAG 2 AA: text this size needs 4.5:1 against its background, in every
    theme — read from the CSS tokens themselves, so a palette tweak can't
