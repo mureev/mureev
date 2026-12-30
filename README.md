@@ -1,3 +1,4 @@
+<!-- last_reviewed: 2026-12-30 -->
 ### Hey, I'm Constantine.
 
 A human being 😉 leading engineering teams at Renmoney.
@@ -26,8 +27,6 @@ constantine
 uid=2009(constantine) gid=42(engineering) groups=fintech,payments,mobile,teams,coffee
 ```
 
-![The terminal, just booted: the CM logo, the greeting, a blinking prompt](.github/terminal.png)
-
 ### Why a terminal
 
 The obvious objection to a personal site that pretends to be a terminal is
@@ -52,6 +51,12 @@ I direct, agents build. [AGENTS.md](AGENTS.md) is the contract they work
 to; the tests hold the parts of it a machine can check. There's a
 [`/llms.txt`](content/llms.txt) for the agents that come crawling.
 
+### Main flows
+
+- F1. Visitors can open a contact or either CV directly, even with JavaScript off.
+- F2. Type a command or activate `help` to see the response in the terminal.
+- F3. Follow the home link on the 404 or 50x page to return to the site.
+
 ### Run it
 
 ```sh
@@ -71,8 +76,9 @@ and code patterns against the base, including inline scripts. Test the checks
 with `python3 -I -m unittest discover -s ci`. The Merge gate requires a complete
 attempt on the checked revision. Rerun all jobs after a failure.
 
-The owner publishes changes through reviewed pull requests. After the checks
-pass, the owner merges into `master` to start deployment. CI runs the suites, builds the image
+An authorized publisher uses the GitHub API to open a pull request and squash-merge
+the reviewed revision into `master` after approval and passing checks. Without
+publication rights, hand the branch and results to the owner. CI runs the suites, builds the image
 once, tests it (a smoke test, then the e2e suite against the container) and
 publishes that image to GHCR as `ghcr.io/mureev/mureev.com`, from a job that
 runs no npm code and is the only one holding a token that can deploy. The
