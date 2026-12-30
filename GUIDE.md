@@ -84,3 +84,17 @@ See the [proposed service objectives](docs/slo.md). The certificate check fails 
 The available signals are workflow results, HTTP responses, container health and nginx logs.
 Escalate persistent failures to the repository owner. Report security issues through
 [security.txt](content/.well-known/security.txt).
+
+## Release titles
+
+Use an English imperative Conventional Commit title of at most 72 characters.
+CI checks the PR event and the commit actually pushed to `master`. A title edit
+alone does not refresh the original event. If the title check failed, correct it
+and reopen the PR so the full workflow runs against the corrected title.
+
+Before merging, read the current title, base, head and Merge gate
+through the GitHub API. Check the wording and reject any CI skip directive even if the workflow passed.
+Use the reviewed head as `sha`, the current approved title as `commit_title`,
+an empty `commit_message` and `squash` as `merge_method`. Verify the resulting
+commit has that subject and one parent. Use `git cliff` with [cliff.toml](cliff.toml)
+over the reviewed release range for the change list.

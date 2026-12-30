@@ -1,9 +1,11 @@
 # Weekly, one PR per ecosystem: the SHA-pinned actions, the nginx base image
-# (pinned to a minor, so these are the deliberate bumps) and Playwright. CI
+# (pinned to a minor, so these are the deliberate bumps) and development tools. CI
 # tests whatever is merged.
 version: 2
 updates:
   - package-ecosystem: github-actions
+    commit-message:
+      prefix: "ci"
     directory: /
     schedule:
       interval: weekly
@@ -11,10 +13,14 @@ updates:
       actions:
         patterns: ["*"]
   - package-ecosystem: docker
+    commit-message:
+      prefix: "build"
     directory: /
     schedule:
       interval: weekly
   - package-ecosystem: npm
+    commit-message:
+      prefix: "build"
     directory: /
     schedule:
       interval: weekly
