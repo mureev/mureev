@@ -6,6 +6,9 @@ Open [mureev.com](https://mureev.com/). Choose Email, LinkedIn, Telegram or GitH
 The two CV links open the English or Russian PDF. These links also work with
 JavaScript disabled. A command-line client such as curl receives a plain-text session.
 
+The button above the wave pauses or resumes the animation. Typing or running
+a command pauses it too. With reduced motion enabled the logo stays still.
+
 ## F2 · Explore the terminal
 
 Choose `help` or type it and press Enter. Each command in the list is a button.
