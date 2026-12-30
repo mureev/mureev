@@ -57,6 +57,8 @@ to; the tests hold the parts of it a machine can check. There's a
 - F2. Type a command or activate `help` to see the response in the terminal.
 - F3. Follow the home link on the 404 or 50x page to return to the site.
 
+[User guide](docs/user-guide.md) · [Architecture](docs/architecture.md) · [Release and recovery](GUIDE.md#release-and-recovery)
+
 ### Run it
 
 ```sh

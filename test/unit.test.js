@@ -473,7 +473,7 @@ test('the greeting typo stays fixed ("hard work." — no stray ?)', () => {
 test('the greeting links Renmoney', () => {
   ok(csh.GREETING.some((l) => l.some?.((p) => p.a === csh.LINKS.renmoney)));
 });
-test('the command set is the approved eleven (AGENTS.md rule 5 — change only with sign-off)', () =>
+test('the command set is the approved eleven (AGENTS.md, Before editing — change only with sign-off)', () =>
   eq(NAMES, [
     'help',
     'about',
