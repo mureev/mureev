@@ -133,10 +133,38 @@ section('desktop (1440×900)', DESKTOP, async (context) => {
   );
 
   /* themes */
+  const warnings = [];
+  const recordWarning = (message) => {
+    if (message.type() === 'warning') warnings.push(message.text());
+  };
+  const snapshot = (tab) =>
+    tab.evaluate(() => {
+      const applied = document.documentElement.getAttribute('data-theme');
+      try {
+        return { applied, stored: localStorage.getItem('mureev:theme') };
+      } catch (error) {
+        return { applied, storageError: error.name };
+      }
+    });
+  const amber = ({ applied, stored }) => applied === 'amber' && stored === 'amber';
+
+  page.on('console', recordWarning);
   await run('theme amber');
-  check('theme amber applies', (await theme()) === 'amber');
+  const saved = await snapshot(page);
+  check('theme amber applies and is stored', amber(saved), JSON.stringify({ saved, warnings }));
   await page.reload();
-  check('theme survives a reload (localStorage)', (await theme()) === 'amber', await theme());
+  const restored = await snapshot(page);
+  check('theme survives a reload (localStorage)', amber(restored), JSON.stringify({ saved, restored, warnings }));
+  page.off('console', recordWarning);
+
+  // Keep the first reload isolated. A second page can keep the storage area alive.
+  const second = watch(await context.newPage());
+  second.on('console', recordWarning);
+  await second.goto(SITE);
+  const reopened = await snapshot(second);
+  check('a new tab restores the saved theme', amber(reopened), JSON.stringify({ restored, reopened, warnings }));
+  await second.close();
+  await page.bringToFront();
   await run('theme crt');
   check('theme crt applies', (await theme()) === 'crt');
   await page.evaluate(() => localStorage.setItem('mureev:theme', 'flat'));
