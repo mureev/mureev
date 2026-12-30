@@ -23,7 +23,7 @@
          Edit one, and the unit suite prints this tag's new policy. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-x2n7E5EngsYUZRkrCxLc21sKpcx+XkbNMqyxmn6EkvE=' 'sha256-vor2TtbWP3vKObeB52GioAaz821XQOaFVamqqvBndRM='; style-src 'sha256-oQ2qyP8Ooms7BLOKYxgS8Dnzytb/JOgiffF/hsHtM8I='; img-src 'self' https://media1.giphy.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'"
+      content="default-src 'none'; script-src 'sha256-x2n7E5EngsYUZRkrCxLc21sKpcx+XkbNMqyxmn6EkvE=' 'sha256-qLxxC4GxYdFNg92Er+3p/FjM5Rgnl1QoVn/wgcRee6U='; style-src 'sha256-oQ2qyP8Ooms7BLOKYxgS8Dnzytb/JOgiffF/hsHtM8I='; img-src 'self' https://media1.giphy.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="dark" />
@@ -556,16 +556,28 @@
 
       /** The boot greeting — content, not behavior, so it lives in CORE.
         The copy is Constantine's voice. Don't "improve" it. */
-      const GREETING = [
-        [],
-        ["G'day, I'm Constantine Mureev."],
-        [],
-        ['Engineering leader who builds high-performing teams 🚀'],
-        ['Shaping fintech at ', { t: 'Renmoney', a: LINKS.renmoney }, ' (based in Yoshkar-Ola, Russia).'],
-        ['I believe in good people, curiosity & hard work.'],
-        ['Ready to chat?'],
-        [],
-        ['Type ', { t: 'help', cmd: 'help' }, ' for commands.'],
+      const INTRO = {
+        name: "G'day, I'm Constantine Mureev.",
+        bio: [
+          ['Engineering leader who builds high-performing teams 🚀'],
+          ['Shaping fintech at ', { t: 'Renmoney', a: LINKS.renmoney }, ' (based in Yoshkar-Ola, Russia).'],
+          ['I believe in good people, curiosity & hard work.'],
+        ],
+        invite: ['Ready to chat?'],
+        help: ['Type ', { t: 'help', cmd: 'help' }, ' for commands.'],
+      };
+      // Keep the text transcript available to console readers.
+      const GREETING = [[], [INTRO.name], [], ...INTRO.bio, INTRO.invite, [], INTRO.help];
+      const CONTACT_ROWS = [
+        [
+          { t: 'Email', a: LINKS.email },
+          { t: 'LinkedIn', a: LINKS.linkedin },
+          { t: 'Telegram', a: LINKS.telegram },
+        ],
+        [
+          { t: 'CV · EN (PDF)', a: LINKS.cvEn },
+          { t: 'CV · RU (PDF)', a: LINKS.cvRu },
+        ],
       ];
 
       /** The message of the day: one a day, each true, none that can go stale. */
@@ -1209,31 +1221,17 @@
 
       /* ---------- first screen -------------------------------------------- */
       function greeting() {
-        const [before, name, gap, role, company, belief, invite, space, help] = GREETING;
-        out.append(logo());
-        line(before);
         const title = document.createElement('h1');
-        title.textContent = name[0];
+        title.textContent = INTRO.name;
+        out.append(logo());
+        line([]);
         out.append(title);
-        for (const parts of [gap, role, company, belief]) line(parts);
-        line(invite, 'invite');
-        line(
-          [
-            { t: 'Email', a: LINKS.email },
-            { t: 'LinkedIn', a: LINKS.linkedin },
-            { t: 'Telegram', a: LINKS.telegram },
-          ],
-          'reach',
-        );
-        line(
-          [
-            { t: 'CV · EN (PDF)', a: LINKS.cvEn },
-            { t: 'CV · RU (PDF)', a: LINKS.cvRu },
-          ],
-          'reach',
-        );
-        line(space);
-        line(help);
+        line([]);
+        for (const parts of INTRO.bio) line(parts);
+        line(INTRO.invite, 'invite');
+        for (const links of CONTACT_ROWS) line(links, 'reach');
+        line([]);
+        line(INTRO.help);
         blank();
         line([{ t: motd(ctx.now()), c: 'dim' }]);
         if (matchMedia('(pointer: coarse)').matches) {

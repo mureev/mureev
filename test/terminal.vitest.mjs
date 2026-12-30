@@ -37,29 +37,41 @@ test('@F2 commands update the transcript, history and theme', () => {
   expect(document.documentElement.dataset.theme).toBe('amber');
   fireEvent.click(screen.getByRole('button', { name: 'help' }));
   expect(log.textContent).toContain('this list');
-  for (const name of [
-    'about',
-    'whoami',
-    'contacts',
-    'cv',
-    'links',
-    'uptime',
-    'neofetch',
-    'theme',
-    'theme mono',
-    'theme missing',
-    'nope',
-  ]) {
-    run(name);
-    expect(log.textContent).toContain(window.csh.PS1 + name);
+  const answers = [
+    ['about', 'great coffee'],
+    ['whoami', 'uid=2009'],
+    ['contacts', 'Email me at'],
+    ['cv', 'version in Russian'],
+    ['social', 'Telegram: @mureev'],
+    ['uptime', 'load averages:'],
+    ['neofetch', 'Head of Engineering'],
+    ['theme', 'usage: theme'],
+    ['theme mono', 'theme set to mono'],
+    ['theme missing', 'unknown theme: missing'],
+    ['links', 'command not found: links'],
+    ['nope', 'command not found: nope'],
+  ];
+  for (const [command, expected] of answers) {
+    const start = log.children.length;
+    run(command);
+    expect(log.children[start].textContent).toBe(window.csh.PS1 + command);
+    const response = [...log.children]
+      .slice(start + 1)
+      .map((node) => node.textContent)
+      .join('\n');
+    expect(response).toContain(expected);
   }
+  const retry = within(log.lastElementChild).getByRole('button', { name: 'help' });
+  const before = log.children.length;
+  fireEvent.click(retry);
+  expect(log.children[before + 1].textContent).toContain('this list');
   expect(localStorage.getItem('mureev:theme')).toBe('mono');
   expect(log.textContent).toContain('unknown theme');
   type('wh');
   key('Tab');
   expect(input.value).toBe('whoami ');
   key('ArrowUp');
-  expect(input.value).toBe('nope');
+  expect(input.value).toBe('help');
   key('ArrowDown');
   expect(input.value).toBe('whoami ');
   key('Home');
